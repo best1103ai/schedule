@@ -189,7 +189,7 @@ h1,h2,h3,.r{font-family:var(--round);font-weight:400;margin:0}
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><h1>스티커판 <span class="ver">v21</span></h1><a id="sched" href="./index.html">📅 스케줄 보기</a></header>
+  <header class="top"><h1>스티커판 <span class="ver">v22</span></h1><a id="sched" href="./index.html">📅 스케줄 보기</a></header>
   <div id="sync-status" class="sync-status" role="status" aria-live="polite"></div>
   <div id="write-status" class="write-status" role="status" aria-live="polite"></div>
   <nav class="who">
@@ -210,6 +210,7 @@ const SCHEDULE_URL = './index.html';   // 스케줄 앱 주소
 
 const KIDS = ['민준','민재'];
 const KC = {'민준':'mj','민재':'me'};
+const RETIRED = new Set(['민준|키투러닝','민준|토도영어워크북','민준|아빠과외']);
 /* 아이 전용 링크: sticker.html?kid=mj (민준) / ?kid=me (민재) → 그 아이 화면만 보임 */
 const KID_LOCK = ({mj:'민준', me:'민재'})[new URLSearchParams(location.search).get('kid')] || null;
 /* 칭찬 전용 링크: sticker.html?praise=1&pin=1103 → 승인·DP·설정 없이 "칭찬 주기"만 (엄마·할머니·할아버지용) */
@@ -381,7 +382,7 @@ function boardView(kid){
     const open = V.open === b.항목, hasTarget = Number(b.목표) > 0, p = hasTarget ? Math.min(100, b.cur / b.목표 * 100) : 0;
     let sheet = '';
     if(open && hasTarget){ let s = ''; for(let i=0; i<b.목표; i++) s += `<span class="${i<b.cur?'f':''}"></span>`; sheet = `<div class="sheet" aria-label="${b.cur}개 붙임">${s}</div>`; }
-    return `<article class="board"><button class="bh" data-act="open" data-v="${esc(b.항목)}" aria-expanded="${open}"><span class="bn">${esc(b.항목)}</span><span class="bc"><b>${b.cur}</b>${hasTarget ? ` / ${b.목표}` : '개 · 목표 설정 대기'}</span></button>${hasTarget ? `<div class="bar"><i style="width:${p}%"></i></div>` : ''}${b.완료.length ? `<div class="done">완성한 판 ${b.완료.length}개</div>` : ''}${sheet}</article>`;
+    return `<article class="board"><button class="bh" data-act="open" data-v="${esc(b.항목)}" aria-expanded="${open}"><span class="bn">${esc(b.항목)}</span><span class="bc"><b>${b.cur}</b>${hasTarget ? ` / ${b.목표}` : (RETIRED.has(kid+'|'+b.항목) ? '개 · 완료 · 종료' : '개 · 목표 설정 대기')}</span></button>${hasTarget ? `<div class="bar"><i style="width:${p}%"></i></div>` : ''}${b.완료.length ? `<div class="done">완성한 판 ${b.완료.length}개</div>` : ''}${sheet}</article>`;
   }).join('');
   return head + cards + '<p class="hint">판을 누르면 스티커를 볼 수 있어요.</p>';
 }
@@ -426,7 +427,8 @@ function dadView(){
     return `<h3 style="margin-top:10px">${kid}</h3>` + boardsOf(kid).map(b => {
     const key = kid+'|'+b.항목, ed = V.edit === key;
     const newBoard = Number(b.목표) === -1;
-    const displayTarget = newBoard ? '📌 목표 설정 필요' : `${b.cur}/${b.목표}`;
+    const retired = RETIRED.has(kid+'|'+b.항목);
+    const displayTarget = newBoard ? (retired ? '✅ 완료 · 종료' : '📌 목표 설정 필요') : `${b.cur}/${b.목표}`;
     return `<div class="brow"><span class="pill ${KC[kid]}">${kid}</span><span>${esc(b.항목)}</span><span class="c">${displayTarget}</span><button class="btn ghost sm" data-act="edit" data-v="${esc(key)}">${ed?'닫기':'수정'}</button></div>` +
       (ed ? `<div class="editor"><label>목표 스티커 수</label><div class="form"><input type="number" id="et" value="${newBoard?100:b.목표}" min="1"><input type="text" id="er" placeholder="바꾸는 이유 (예: 민재 동기부여)"></div>
         <label>시작값 (앱 쓰기 전에 이미 붙인 스티커 수)</label><div class="form"><input type="number" id="es" value="${b.시작값}" min="0"><button class="btn" data-act="saveb" data-v="${esc(key)}">저장</button></div></div>` : '');
@@ -817,7 +819,7 @@ setInterval(() => {
 const Mock = (() => {
   const t = new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
   const ITEMS = {
-    '민준': [['아이스크림홈런','매일'],['수학페이지','매일'],['이샘영어','매일'],['듀오링고','매일'],['키투러닝','매일'],['피아노','없음'],['토도영어워크북','매일'],['링글틴즈','매일'],['독서','책'],['학교숙제','없음'],['아빠과외','매일']],
+    '민준': [['아이스크림홈런','매일'],['수학페이지','매일'],['이샘영어','매일'],['듀오링고','매일'],['피아노','없음'],['링글틴즈','매일'],['독서','책'],['학교숙제','없음'],['아빠과외','매일']],
     '민재': [['아이스크림홈런','매일'],['수학페이지','매일'],['째깍영어','매일'],['듀오링고','매일'],['피아노','없음'],['태권도','없음'],['토도영어워크북','매일'],['독서','책'],['학교숙제','없음'],['아빠과외','매일']]
   };
   const db = {items: [], boards: [], recs: [], gifts: [], tgt: [], set: {'게임분':'30','할당량_민준':'5','할당량_민재':'4', ['큰선물_'+t.slice(0,4)]:''}};
